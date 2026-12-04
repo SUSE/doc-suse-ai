@@ -82,6 +82,43 @@ Inspect the detailed status and conditions of the extension installation:
 
 In the {ranchera} UI, navigate to menu:Extensions[Installed Extensions] and confirm that `{saifactory}` is listed as installed and active.
 
+[#aif-debug-validating-operator-connection]
+=== Validating the connection between the UI extension and the operator
+
+The UI extension reaches the operator API through {ranchera} at `/v1/aif-operator`.
+The operator opens a tunnel to {ranchera}, and an operator pod is ready only while its tunnel is connected.
+If the UI shows `AI Factory operator is unreachable` or `Cannot connect to the SUSE AI operator`, check the following:
+
+* The operator and the UI extension have the same version.
+An older UI extension cannot reach a 2.5.0 or newer operator, and a newer UI extension cannot reach an older operator.
+After upgrading, reload the {ranchera} UI.
+* The {ranchera} `APIService` resource exists:
++
+[,sh,subs="+attributes"]
+----
+{prompt_user}kubectl get apiservices.management.cattle.io aif-operator
+----
++
+If it is missing, check that the `aggregation.enabled` value of the `aif-operator` chart is not set to `false`.
+* The connection secret `aif-operator-aggregation` exists in the `cattle-system` namespace, or in the namespace set by `aggregation.secretNamespace`:
++
+[,sh,subs="+attributes"]
+----
+{prompt_user}kubectl get secret aif-operator-aggregation -n cattle-system
+----
+* The operator pods are ready.
+If they are not ready, check the operator logs for tunnel errors.
+If the operator uses an HTTPS proxy, `NO_PROXY` must include the service CIDR of the cluster, for example, `10.43.0.0/16`, or the cluster IP of the `rancher-internal` service in the `cattle-system` namespace.
+* The API responds through {ranchera}:
++
+[,sh,subs="+attributes"]
+----
+{prompt_user}kubectl get --raw /v1/aif-operator/api/v1/version
+----
++
+Run this command with a kubeconfig file that connects through {ranchera}.
+HTTP `401` means that the request was not authenticated, and HTTP `403` means that your user lacks the required permission on {productname} resources, for example, `get` on `settings` in the operator namespace.
+
 
 [#aif-debug-inspecting-operator-objects]
 == Inspecting objects created by the operator

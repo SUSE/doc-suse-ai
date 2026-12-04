@@ -19,9 +19,141 @@ endif::[]
 :override-abstract!:
 :override-title!:
 
+You can install {runaia} in two ways:
+
+* With the bundled `NVIDIA RunAI` blueprint, which installs the {runaia} control plane, the {runaia} cluster and all prerequisites on one target cluster, as described in xref:aif-runai-blueprint[].
+This is the recommended method.
+* Manually, as separate applications from the menu:SUSE AI Factory[Apps] catalog, as described in xref:aif-runai-requirements[] and the following sections.
+
+[#aif-runai-blueprint]
+== Install {runaia} with the `NVIDIA RunAI` blueprint
+
+The `NVIDIA RunAI` blueprint (`nvidia-runai`) deploys {runai} 2.26 ({nvidia} AI Enterprise) with its prerequisites on one target cluster.
+It requires no input at installation time.
+When the installation finishes, the cluster shows as `Connected` in the {runaia} UI.
+
+[#aif-runai-blueprint-requirements]
+=== Prerequisites
+
+* *{saifoperator} 2.5.0 or newer.*
+* *Credentials on the `Settings` page*: {nvidia} NGC credentials whose API key is entitled to {runaia}, because its charts and images are gated, or an {nvidia} mirror that serves them.
+{sappco} credentials are required for the prerequisites.
+For details, refer to link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-deployment/ai-factory-post-deployment.html[How do I configure registry access after installing {productname}?].
+* *Hardware*: The control plane and the cluster run on the same {kube} cluster.
+Summed over the ready, schedulable nodes, the cluster needs at least 20 CPU cores and 32{nbsp}GB of allocatable memory, 160{nbsp}GB of node storage, and at least one {nvidia} GPU node.
+{rke2a} is supported.
+* *{runaia} permissions*: The cluster registration requires the {runaia} permission sets `Cluster edit` and `Service accounts edit`.
+* *{ingress}*: Install only on clusters where untrusted users cannot create {ingress} resources.
+Anyone who can create an {ingress} for the {runaia} host on a shared {ingress} controller could intercept the registration credentials.
+
+[#aif-runai-blueprint-components]
+=== Installed components
+
+The blueprint installs the following components in this order.
+Clear the btn:[Include] check box of a prerequisite that your cluster already has, because a second copy conflicts with the existing one.
+
+[cols="<,<,<",options="header"]
+|===
+|Component |Namespace |Description
+|`local-path-provisioner` |`local-path-storage` |The default storage class. Exclude it if the cluster already has a default storage class.
+|`cert-manager` |`cert-manager` |{certmanager}.
+|`prometheus-operator` |`monitoring` |The {prometheus} Operator and its CRDs. Exclude it if the cluster already runs {ranchera} Monitoring or another {prometheus} Operator.
+|`gpu-operator` |`gpu-operator` |The {nvidia} GPU Operator v26.3.3. It is installed in parallel with the other components.
+|`aif-overlay` |`runai-backend` |Required. Creates the {runaia} CA and certificate issuer, the `runai` namespace and the `clusters.run.ai` CRD, and runs the preflight checks.
+|`control-plane` |`runai-backend` |The {runaia} control plane and a registrar that registers the cluster with the control plane.
+|`runai-cluster` |`runai` |The {runaia} cluster.
+|===
+
+[#aif-runai-blueprint-procedure]
+=== Install the blueprint
+
+. From the main left panel, select menu:SUSE AI Factory[Blueprints].
+. Select the `NVIDIA RunAI` blueprint and select btn:[Install].
+. On the `Basic Info` screen, enter the workload name.
+. On the `Target` screen, select a single target cluster.
+Keep the default {fleeta} `HelmOp` deployment type; the GitOps installation mode is not supported for this blueprint.
+. (_Optional_) On the `Configuration` screen, exclude the prerequisites that your cluster already has, and adjust the {helm} values, for example:
+** To use your own domain instead of the default `runai.<NODE_IP>.sslip.io`, set `global.domain` on the `control-plane` component, and point that name and `*.<DOMAIN>` to the {ingress} controller of the cluster.
+`sslip.io` is a public DNS service, so browsers and nodes must be able to resolve it.
+** To use another {ingress} class than the default IngressClass of the cluster, set `global.ingress.ingressClass` on `control-plane` and `clusterConfig.global.ingress.ingressClass` on `runai-cluster`.
+** On SLES 16.1 nodes, set `driver.version` on `gpu-operator` to `"615"`. The default driver branch is `"595"`.
++
+The domain and the {ingress} class cannot be changed after installation.
+. On the `Review` screen, verify the configuration and select btn:[Install].
+. Monitor the progress on the menu:SUSE AI Factory[Workloads] page.
+. When the workload is running, log in to the {runaia} UI with the user name `admin@runai.local`.
+Read the generated password with the following command, and change it in the {runaia} UI after your first login:
++
+[source,console,subs="+attributes"]
+----
+{prompt_user}kubectl -n runai-backend get secret runai-backend-gen-tenants-manager \
+  -o jsonpath='{.data.ADMIN_PASSWORD}' | base64 -d
+----
+
+[NOTE]
+.Certificates
+====
+By default, {runaia} uses its own self-signed CA, so browsers show a certificate warning until you trust that CA.
+To use an enterprise {certmanager} `ClusterIssuer` instead, refer to the description of the blueprint on the `Blueprints` page.
+Workload URLs require a wildcard certificate (`*.<DOMAIN>`), which needs a DNS-01 or CA-based issuer; ACME HTTP-01 cannot issue wildcard certificates.
+The installation does not wait for the wildcard certificate.
+Its state is stored in the `wildcardCertificate` key of the `runai-backend/runai-install-info` ConfigMap.
+====
+
+[NOTE]
+.Preflight checks
+====
+If the preflight checks fail, the installation waits at the `aif-overlay` component.
+To view the findings, run one of the following commands:
+
+[source,console,subs="+attributes"]
+----
+{prompt_user}kubectl -n runai-backend describe pod -l app.kubernetes.io/name=runai-preflight
+{prompt_user}kubectl -n runai-backend get cm runai-preflight-result -o jsonpath='{.data.findings}'
+----
+
+Administrators can lower a threshold with an installation-time Kustomize overlay on the `aif-overlay` component that sets the `PREFLIGHT_MIN_CORES`, `PREFLIGHT_MIN_MEMORY_GB` or `PREFLIGHT_MIN_STORAGE_GB` environment variable of the `runai-preflight` deployment.
+The description of the blueprint contains an example.
+{nvidia} does not support {runaia} below its documented minimum hardware.
+====
+
+[NOTE]
+.Registration
+====
+The registrar uses the {runaia} service account stored in the `runai-backend/runai-registrar-credentials` secret (keys `clientId` and `clientSecret`).
+To use a service account that you provisioned, create this secret before installing.
+Otherwise, the registrar logs in once as the administrator, creates the `aif-runai-registrar` service account and stores its credentials in that secret.
+If {runaia} refuses a permission, the registration fails and names the missing permission set.
+Details are stored in the `lastError` and `grantedRoles` keys of the `runai-backend/runai-install-info` ConfigMap.
+====
+
+[NOTE]
+.Rollback and uninstallation
+====
+Rollback is disabled for this blueprint, because the {runaia} control plane migrates its database on upgrade.
+
+Removing the workload uninstalls the {helm} releases, but keeps the databases, the CA, the cluster record, the `runai` and `runai-backend` namespaces and the `clusters.run.ai` CRD, so that a reinstallation resumes where it left off.
+For a clean start, run the following commands after uninstalling.
+This permanently deletes the volumes, data and secrets in those namespaces.
+
+[source,console,subs="+attributes"]
+----
+{prompt_user}kubectl delete namespace runai runai-backend
+{prompt_user}kubectl delete crd clusters.run.ai
+----
+====
+
+[NOTE]
+.Open source variant
+====
+An open source {runaia} 3.0.20 variant, `NVIDIA RunAI OSS` (`nvidia-runai-oss`), is published in the link:https://github.com/SUSE/community-blueprints[SUSE community-blueprints repository] instead of being bundled with {productname}.
+It does not require an NGC key, but requires {sappco} credentials.
+To use it, add that repository as a blueprint catalog with the path `community/suse-ai-factory`.
+The GitOps installation mode is not supported for this variant either.
+====
 
 [#aif-runai-requirements]
-== Prerequisites
+== Prerequisites for the manual installation
 * **DNS resolution and {ingress} controller**: The {runaia} Control Plane and cluster URLs must be fully qualified domain names (FQDNs) resolvable via public or private DNS.
 IP addresses are not supported.
 In a {kube} environment, you must configure a supported {ingress} controller (such as {traefik}) and DNS records pointing to the {ingress} IP address or host name.
@@ -32,11 +164,10 @@ While {runaia} supports local or custom CAs, using Let's Encrypt with an HTTP-01
 You can deploy the link:https://apps.rancher.io/applications/prometheus-operator[{prometheus} Operator from {sappco}] (recommended) or install the upstream link:https://github.com/prometheus-community/helm-charts[kube-prometheus-stack].
 The Control Plane does not require this stack.
 
-[IMPORTANT]
-.Limitations
+[NOTE]
 ====
-Due to the complexity of {runaia}, blueprints currently do not support deploying either the Control Plane or the Cluster.
-Deploy them from the menu:SUSE AI Factory[Apps] catalog instead.
+The following sections describe the manual installation of the {runaia} Control Plane and Cluster from the menu:SUSE AI Factory[Apps] catalog.
+To install both with their prerequisites in a single step, use the `NVIDIA RunAI` blueprint described in xref:aif-runai-blueprint[] instead.
 ====
 
 

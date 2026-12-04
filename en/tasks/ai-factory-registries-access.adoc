@@ -318,7 +318,8 @@ A reference is valid only when both the secret and the key are selected.
 
 * *To change a reference*, select another secret and key, and confirm with btn:[Apply].
 * *To remove a reference*, set the secret to `None` and confirm with btn:[Apply].
-This also removes references that were set by the `credentials` {helm} values of the `aif-operator` chart or by the `rancherCatalog.token` and `rancherCatalog.tokenSecret` values.
+This also removes references that were set by the `credentials` {helm} values of the `aif-operator` chart.
+The `rancherCatalog` values and settings are deprecated and ignored.
 
 If a field has a secret selected but no key, btn:[Apply] is blocked.
 The message names each incomplete field, for example, `NVIDIA AI Library - Username Secret: select a key in Secret "nvidia-registry", or set the Secret to None.`, and opens its section.
@@ -349,7 +350,7 @@ For each custom repository, {productname} creates a {ranchera} `ClusterRepo` res
 .. Select btn:[Create] in the top right and select btn:[Opaque].
 .. Select the btn:[aif-operator] namespace and enter your preferred secret name (referenced as `<CUSTOM_REPO_SECRETS_NAME>` in command line tasks) to identify the resource.
 .. In the btn:[Data] tab, add the key `user` with your user name and `token` with your password or token.
-For a Git repository accessed over SSH, add a key that holds the SSH private key instead.
+For a Git repository accessed over SSH, add the `ssh-privatekey` key with the SSH private key and the `known_hosts` key with the host keys of the Git server instead.
 .. Confirm by selecting btn:[Create] in the bottom right corner.
 
 +
@@ -412,7 +413,7 @@ As a workaround, enable `Skip TLS verification (development only)` for that repo
 * Chart access is checked only for `https://` {helm} and `oci://` repositories.
 A plain `http://` {helm} repository can pass the connection test but reports a configuration error for chart access.
 * Testing is not available for Git repositories accessed over SSH.
-* Charts from Git repositories are subject to a size limit, as described in xref:ai-factory-rancher-api-access[].
+* Git repositories must use HTTPS or SSH, and charts from Git repositories are subject to a size limit, as described in xref:ai-factory-git-chart-repos[].
 ====
 
 [#ai-factory-blueprint-catalogs]
@@ -542,9 +543,14 @@ To disable the partner catalog, run the following command.
 ----
 {prompt_user}helm upgrade aif-operator oci://{aif-operator-registry} \
   -n aif-operator \
+  --version <INSTALLED_VERSION> \
   --reuse-values \
   --set partnerBlueprints.enabled=false
 ----
+
+Replace `<INSTALLED_VERSION>` with the chart version that is already installed.
+Use `--reuse-values` only to change values without changing the chart version.
+To upgrade to a new chart version, follow xref:ai-factory-deployment-upgrade[] instead, because `--reuse-values` keeps the image versions pinned by the previous release.
 
 [NOTE]
 .Partner catalog in air-gapped environments
@@ -570,31 +576,36 @@ Always pass `--reuse-values` when you change these values.
 Without it, {helm} drops every value set earlier, and `--reset-values` enables the partner catalog again.
 ====
 
-[#ai-factory-rancher-api-access]
-== How do I authorize access to Git-backed {ranchera} catalogs?
+[#ai-factory-git-chart-repos]
+== How does {productname} access Git-backed chart repositories?
 
-Applications and blueprint components can be deployed from Git-backed {ranchera} `ClusterRepo` resources, including the built-in `rancher-charts` and `rancher-ui-plugins` repositories.
-To resolve charts from these repositories, {saifactory} needs a {ranchera} API token so that the operator can read the {ranchera} catalog on the management cluster.
-
-. From the main left panel, select menu:SUSE AI Factory[Settings].
-. In the `Rancher API Access` section, select btn:[Authorize].
-This mints a {ranchera} API token as the signed-in user.
-. (_Optional_) Select btn:[Test] to validate the token before saving.
-. Confirm by selecting btn:[Apply] in the bottom-right corner.
+[[ai-factory-rancher-api-access]]
+Applications and blueprint components can be deployed from Git-backed {ranchera} `ClusterRepo` resources, including custom Git chart repositories and the built-in `rancher-charts` and `rancher-ui-plugins` repositories.
+The operator downloads these charts directly from the Git repository, at the commit that {ranchera} last indexed for the `ClusterRepo` resource, with the credentials of that `ClusterRepo` resource.
+It does not use a personal {ranchera} API token, so no authorization step is required.
 
 [NOTE]
-.Token expiry
+.Earlier versions used a personal {ranchera} token
 ====
-The section shows the token expiry and warns before it lapses.
-The maximum lifetime is limited by your {ranchera} token settings.
-When the token expires, select btn:[Authorize] again to renew it.
+In {productname} 2.4 and earlier, the operator used a {ranchera} API token created with btn:[Authorize] in the `Rancher API Access` section of the `Settings` page.
+This section is removed, and `Settings.spec.rancherCatalog` is deprecated and ignored.
+After upgrading, revoke that token in {ranchera}.
+Deleting its {kube} secret does not revoke the token.
 ====
 
-[NOTE]
-.CA certificate
-====
-The {ranchera} CA certificate is discovered automatically, so TLS verification of the {ranchera} catalog endpoint stays enabled by default.
-====
+The following requirements apply to Git chart repositories:
+
+* *Transport.* The repository URL must use HTTPS or SSH.
+`http://`, `git://` and file system remotes are not supported.
+* *HTTPS authentication.* Provide a user name and password or token in the credential secret of the `ClusterRepo` resource, or a TLS client certificate in the `tls.crt` and `tls.key` keys.
+* *HTTPS certificate verification.* Certificates are always verified.
+If the Git server uses a certificate issued by a private CA, provide the CA certificate instead of skipping TLS verification.
+A Git CA certificate configured on the `Settings` page must contain a single PEM-encoded certificate.
+* *SSH authentication.* The credential secret requires the `ssh-privatekey` key and a `known_hosts` key with the host keys of the Git server.
+Obtain the host keys through a trusted channel.
+For custom repositories, the secret selected in `SSH Private Key Secret (optional)` must also contain the `known_hosts` key.
+* *Indexing.* The operator waits until {ranchera} has indexed the repository before it downloads a chart.
+If the index is behind the branch, the download is retried.
 
 [TIP]
 .Chart size limit
@@ -606,7 +617,16 @@ The following limits apply:
 
 * The chart archive (`.tgz`) can be up to 4 MiB.
 * The unpacked chart can be up to 32 MiB.
+* The repository index can be up to 16 MiB.
 * The compressed chart files stored in the `Bundle` can be up to 1 MiB.
 
 A chart that exceeds a limit fails to deploy with a `ChartTooLarge` error.
+
+====
+
+[NOTE]
+.Air-gapped environments
+====
+In an air-gapped environment, mirror the Git repository together with its chart content, not only the container images, and point the `ClusterRepo` resource at the mirror.
+The operator does not read the chart cache of the {ranchera} pod.
 ====
