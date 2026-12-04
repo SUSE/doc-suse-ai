@@ -75,7 +75,7 @@ ifndef::copyrightstart[]
 :copyrightstart:  2023
 endif::copyrightstart[]
 
-:aif-latest-version: 2.4.0
+:aif-latest-version: 2.5.0
 :aif-operator-registry: ghcr.io/suse/chart/aif-operator
 :aif-release-manifest: ghcr.io/suse/aif-uc-release-manifest
 

@@ -92,6 +92,14 @@ This is a minimal {nvidia} RAG blueprint for low-GPU footprints.
 
 This blueprint is not recommended for production use.
 The tracing and observability stack is disabled, and the token budget is tuned for small large language models (LLMs) instead of high throughput.
+
+[#bp-nvidia-runai]
+== {runai}
+
+This blueprint deploys {runai} 2.26 ({nvidia} AI Enterprise), its control plane and its cluster, on one target cluster, together with local-path-provisioner, {certmanager}, the {prometheus} Operator and the {nvidia} GPU Operator.
+It checks the cluster capacity before the installation, registers the cluster with the control plane and issues its certificates.
+It requires {nvidia} NGC credentials entitled to {runaia} and {sappco} credentials.
+For details, refer to link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-deployment/ai-factory-deployment-runai.html[How do I deploy {runaia} for GPU workload orchestration?].
 endif::[]
 
 ifeval::["{PROF_PRODUCT}" == "saif"]
