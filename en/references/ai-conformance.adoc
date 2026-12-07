@@ -33,7 +33,6 @@ Verify that all `resource.k8s.io/v1` DRA API resources are enabled:
 ----
 
 .Expected output
-[source,yaml]
 ----
 NAME                     SHORTNAMES   APIVERSION           NAMESPACED   KIND
 deviceclasses                         resource.k8s.io/v1   false        DeviceClass
@@ -73,7 +72,6 @@ Query node labels to programmatically verify the driver installation and the con
 ----
 
 .Expected output
-[source,yaml]
 ----
 nvidia.com/cuda.driver-version.full: "595.71.05"
 nvidia.com/gpu.deploy.container-toolkit: "true"
@@ -98,7 +96,6 @@ Verify that time-slicing is active:
 ----
 
 .Expected output (assuming four replicas configured)
-[source,yaml]
 ----
 Labels:
         nvidia.com/gpu.product=Tesla-T4-SHARED
@@ -134,7 +131,6 @@ Verify that all `gateway.networking.k8s.io/v1` Gateway API resources are enabled
 ----
 
 .Expected output
-[source,yaml]
 ----
 NAME              SHORTNAMES   APIVERSION                          NAMESPACED   KIND
 gatewayclasses    gc           gateway.networking.k8s.io/v1        false        GatewayClass
@@ -167,7 +163,6 @@ spec:
 ----
 +
 .Expected output
-[source,json]
 ----
 "message":"Handled by Traefik controller","observedGeneration":1,"reason":"Handled","status":"True","type":"Accepted"
 ----
@@ -341,7 +336,6 @@ Confirm the route is accepted:
 ----
 
 .Expected output (excerpt)
-[source,yaml]
 ----
 status:
   parents:
@@ -366,7 +360,6 @@ Test the complete inference request path:
 ----
 
 .Expected output
-[source,json]
 ----
 HTTP/1.1 200 OK
 Server: fasthttp
@@ -398,7 +391,6 @@ Verify discovered SR-IOV interfaces:
 ----
 
 .Expected output (excerpt)
-[source,yaml]
 ----
 status:
   interfaces:
@@ -462,7 +454,6 @@ Port-forward to the decode service and send a request:
 ----
 
 .Expected output
-[source,json]
 ----
 {"id":"chatcmpl-e2f5c223-cda7-5fd7-83dc-69b21eafc1ab","model":"Qwen/Qwen2.5-0.5B-Instruct","object":"chat.completion","created":1792765604,"usage":{"prompt_tokens":35,"completion_tokens":11,"total_tokens":46,"prompt_tokens_details":{"cached_tokens":0}},"choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"Alas, poor Yorick! I knew him, Horatio: "}}]}
 ----
