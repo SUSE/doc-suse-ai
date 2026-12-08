@@ -1,0 +1,15 @@
+[IMPORTANT]
+.Release and upgrade policy
+====
+{productname} follows a rolling release model at this time.
+New features, bug fixes and security fixes are delivered in new releases and are not backported to earlier versions.
+To receive them, keep {productname} up to date with the latest release.
+
+Upgrade one minor version at a time.
+If your installation is more than one minor version behind the latest release, upgrade through each intermediate minor version in sequence, using its latest patch release, for example, 2.3.1 to 2.4.0 to 2.5.0.
+Each release is tested for upgrades from the previous minor version, and its upgrade notes assume that version.
+Patch releases within the same minor version can be skipped.
+
+Before each step, review the upgrade notes of the target version in the release notes and the changes listed in this section.
+Upgrade the operator and the UI extension together, and verify that the installation is healthy before you continue with the next step.
+====

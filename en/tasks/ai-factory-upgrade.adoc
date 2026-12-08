@@ -19,11 +19,7 @@ endif::[]
 :override-abstract!:
 :override-title!:
 
-[IMPORTANT]
-====
-New releases may include breaking changes that require manual intervention.
-Always review the companion `README` file for release-specific instructions before upgrading.
-====
+include::../snippets/aif-release-policy.adoc[]
 
 To upgrade {productname} on the command line, follow these steps:
 
