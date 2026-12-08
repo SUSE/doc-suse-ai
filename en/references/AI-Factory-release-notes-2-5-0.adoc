@@ -55,6 +55,7 @@ Upgrade the operator and the UI extension together, and review the upgrade notes
 
 === Application catalog
 - *Application detail panel*: Selecting an application on the `Apps` page opens a side panel that shows the full NGC overview of the application, its documentation links and every version that its repository offers, with publication dates. Selecting a version opens the installation wizard with that version preselected. Tiles and list rows have an explicit btn:[Install] button. 108 of the 121 {nvidia} catalog entries now include an overview link:https://github.com/SUSE/aif/pull/364[#364].
+- *{kubeflow} 0.7.0*: The {kubeflow} application in the {suseai} {ailibrary} adds per-profile Model Registries for multi-tenancy parity with upstream {kubeflow}, auto-generated credentials by default, a reworked gateway and TLS configuration, and modular presets for deploying specific sub-components. The legacy shared Model Registry mode is deprecated.
 - *Standard resource gauges*: The CPU, memory and GPU columns on the `Target` screen of the installation wizards now use the standard {ranchera} percentage gauges link:https://github.com/SUSE/aif/pull/375[#375].
 - *{nvidia} catalog refresh*: The weekly {nvidia} AI Enterprise catalog refreshes are included link:https://github.com/SUSE/aif/pull/368[#368], link:https://github.com/SUSE/aif/pull/384[#384], link:https://github.com/SUSE/aif/pull/394[#394], link:https://github.com/SUSE/aif/pull/403[#403].
 - *Installation wizard checks*: The blueprint installation wizard warns about each component whose chart is already installed as a {helm} release on a target cluster. The check for missing credentials now also covers the gated `nvidia-runai` repository. An anonymous {nvidia} mirror no longer disables btn:[Install] link:https://github.com/SUSE/aif/pull/360[#360].
@@ -102,6 +103,7 @@ Upgrade the operator and the UI extension together, and review the upgrade notes
 - The GitOps installation mode is not supported for the `NVIDIA RunAI` and `NVIDIA RunAI OSS` blueprints, because the {runaia} charts exceed the 1 MiB limit of {helm} release secrets when embedded in `Bundle` resources. Use the default {fleeta} `HelmOp` installation mode.
 - On downstream clusters, the `aif-overlay` bundle of the {runaia} blueprint can show `Modified` with the message `namespace.v1 runai is not owned by us`. The namespace, its labels and the installation are not affected.
 - Install the {runaia} blueprint only on clusters where untrusted users cannot create {ingress} resources. Anyone who can create an {ingress} for the {runaia} host on a shared {ingress} controller could intercept the registration credentials.
+- The legacy shared Model Registry mode of {kubeflow} is deprecated in favor of per-profile Model Registries.
 - `Settings.spec.rancherCatalog` is deprecated and ignored. The CRD keeps the field for compatibility.
 - The `operator.service` value of the `aif-ui` chart is deprecated and no longer used.
 
