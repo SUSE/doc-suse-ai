@@ -35,10 +35,10 @@ endif::[]
 . From the main left panel, select menu:SUSE AI Factory[Apps].
 +
 ifeval::["{PROF_PRODUCT}" == "saif"]
-. Select btn:[SUSE AI Library], find the application, and select its btn:[Install] button.
+. Select btn:[SUSE AI Library], find the application, and select btn:[Install].
 endif::[]
 ifeval::["{PROF_PRODUCT}" == "saifnv"]
-. Select btn:[NVIDIA AI Library], find the application, and select its btn:[Install] button.
+. Select btn:[NVIDIA AI Library], find the application, and select btn:[Install].
 endif::[]
 +
 The list sorts charts supported by {productname} first by default (you can also sort by name).
@@ -63,7 +63,7 @@ You can replace it with any valid namespace name.
 .Basic screen of the application installation wizard
 image::aif-apps-install1.png[Screenshot showing basic information about the installed application,width=50%]
 +
-. On the `Target Cluster` screen, you can review the estimated CPU, memory and GPU usage of each cluster and the hardware requirements for the workload, specify the deployment type, and which cluster to deploy the application to.
+. On the `Target Cluster` screen, you can review the estimated CPU, memory and GPU usage of each cluster and the hardware requirements for the workload, specify the deployment type and which cluster to deploy the application to.
 +
 [#fig-aif-apps-install-target]
 .Target Cluster screen of the application installation wizard
@@ -90,9 +90,9 @@ image::aif-apps-install4.png[Screenshot reviewing the installation,width=50%]
 . From the main left panel, select menu:SUSE AI Factory[Apps].
 . Select the tile or list row of an application.
 A side panel opens and shows the following information:
-** the short description, the chart repository and links to the documentation, the project page and, for {nvidia} applications, the NGC page
-** the full description of the application, if available
-** every version that the chart repository offers, newest first, with its publication date
+** The short description, the chart repository and links to the documentation, the project page and, for {nvidia} applications, the NGC page
+** The full description of the application, if available
+** Every version that the chart repository offers, newest first, with its publication date
 . To install a specific version, select it in the `Versions` section.
 The installation wizard opens with that version preselected.
 . To close the panel, press kbd:[Esc] or select the area outside the panel.

@@ -56,7 +56,7 @@ Each component entry contains the following fields:
 |`values` |Verbatim {helm} values for that chart. Values can contain the automatic value placeholders `aif:auto-domain:<LABEL>` and `aif:auto-ingress-class`.
 |`dependsOn` |(_Optional_) `chartName` values of sibling components that must be ready before this component is deployed, up to 32.
 |`kustomize` |(_Optional_) A Kustomize overlay applied to the rendered {helm} output. Set `dir` to the directory that holds `kustomization.yaml`, and either `files` (a map of file paths to their content) or `gitRef` (`chartRepo`, the name of a Git-backed `ClusterRepo` resource that uses `https://`, and `path`, a directory in that repository).
-|`valuesFrom` |(_Optional_) Up to 8 entries, each with either `configMapKeyRef` or `secretKeyRef` (`name`, optional `namespace` and optional `key`, default `values.yaml`). The values are read on the target cluster at deployment time and merged over `values`. The namespace must be empty (the namespace of the component) or a namespace that another component of the blueprint deploys to.
+|`valuesFrom` |(_Optional_) Up to eight entries, each with either `configMapKeyRef` or `secretKeyRef` (`name`, optional `namespace` and optional `key`, default `values.yaml`). The values are read on the target cluster at deployment time and merged over `values`. The namespace must be empty (the namespace of the component) or a namespace that another component of the blueprint deploys to.
 |`additionalPullSecretVendors` |(_Optional_) Additional vendors whose registry pull secrets are delivered to the namespace of the component: `suse`, `nvidia`, or both.
 |===
 

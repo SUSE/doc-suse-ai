@@ -250,7 +250,7 @@ The root file of the overlay must be `kustomization.yaml`.
 Kustomize overlays do not post-render {helm} hooks.
 
 Values from ConfigMaps and secrets (`valuesFrom`)::
-Reads up to 8 ConfigMap or secret keys on the target cluster at deployment time and merges them over the inline values.
+Reads up to eight ConfigMap or secret keys on the target cluster at deployment time and merges them over the inline values.
 The default key is `values.yaml`.
 The ConfigMap or secret must be in the namespace of the component or in a namespace that another component of the same blueprint deploys to.
 This check guards against mistakes and is not a security boundary, so restrict who can create blueprints.
@@ -278,8 +278,8 @@ Moving the workload to another cluster resolves them again.
 Installation-time Kustomize overlays are applied by {fleeta} with the permissions of its agent on the target cluster, so they can create any resource there.
 The following changes therefore require permission to update blueprints (`update` on `blueprints.ai-factory.suse.com`), which in practice means {ranchera} administrators:
 
-* adding or changing an installation-time overlay or a deployment order override
-* for a workload with an overlay: adding a target cluster, changing the target namespace, or switching to another blueprint or source type
+* Adding or changing an installation-time overlay or a deployment order override
+* For a workload with an overlay: adding a target cluster, changing the target namespace, or switching to another blueprint or source type
 
 Without this permission, the `Advanced` tab of the installation and btn:[Manage] wizards is read-only, and the operator API rejects such changes with HTTP `403`.
 Editing values, changing the blueprint version, removing target clusters and removing an overlay or a custom order are not affected.

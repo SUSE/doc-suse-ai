@@ -65,7 +65,7 @@ Tests of unsaved repositories cannot reach private network addresses, so apply t
 
 * *Private Git repositories.* Blueprint input and GitOps output support HTTPS Git repositories with credentials and a private CA certificate.
 Git over SSH is not supported for them.
-Git chart repositories support HTTPS and SSH, as described in link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-deployment/ai-factory-post-deployment.html#ai-factory-git-chart-repos[How does SUSE AI Factory access Git-backed chart repositories?].
+Git chart repositories support HTTPS and SSH, as described in link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-deployment/ai-factory-post-deployment.html#ai-factory-git-chart-repos[How does {productname} access Git-backed chart repositories?].
 Mirror the Git repository together with its chart content, not only the container images.
 
 * *Automatic values.* The `aif:auto-domain` placeholder in blueprint values resolves to an `sslip.io` host name, which requires public DNS.

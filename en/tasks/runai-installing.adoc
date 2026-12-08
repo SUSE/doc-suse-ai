@@ -26,7 +26,7 @@ This is the recommended method.
 * Manually, as separate applications from the menu:SUSE AI Factory[Apps] catalog, as described in xref:aif-runai-requirements[] and the following sections.
 
 [#aif-runai-blueprint]
-== Install {runaia} with the `NVIDIA RunAI` blueprint
+== Installing {runaia} with the `NVIDIA RunAI` blueprint
 
 The `NVIDIA RunAI` blueprint (`nvidia-runai`) deploys {runai} 2.26 ({nvidia} AI Enterprise) with its prerequisites on one target cluster.
 It requires no input at installation time.
@@ -40,7 +40,7 @@ When the installation finishes, the cluster shows as `Connected` in the {runaia}
 {sappco} credentials are required for the prerequisites.
 For details, refer to link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-deployment/ai-factory-post-deployment.html[How do I configure registry access after installing {productname}?].
 * *Hardware*: The control plane and the cluster run on the same {kube} cluster.
-Summed over the ready, schedulable nodes, the cluster needs at least 20 CPU cores and 32{nbsp}GB of allocatable memory, 160{nbsp}GB of node storage, and at least one {nvidia} GPU node.
+Summed over the ready, schedulable nodes, the cluster needs at least 20 CPU cores and 32{nbsp}GB of allocatable memory, 160{nbsp}GB of node storage and at least one {nvidia} GPU node.
 {rke2a} is supported.
 * *{runaia} permissions*: The cluster registration requires the {runaia} permission sets `Cluster edit` and `Service accounts edit`.
 * *{ingress}*: Install only on clusters where untrusted users cannot create {ingress} resources.
@@ -65,7 +65,7 @@ Clear the btn:[Include] check box of a prerequisite that your cluster already ha
 |===
 
 [#aif-runai-blueprint-procedure]
-=== Install the blueprint
+=== Installing the blueprint
 
 . From the main left panel, select menu:SUSE AI Factory[Blueprints].
 . Select the `NVIDIA RunAI` blueprint and select btn:[Install].

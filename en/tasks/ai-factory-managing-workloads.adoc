@@ -114,7 +114,7 @@ Do this first, because the next deployment of the rollback-disabled version reco
   -p '{"status":{"minimumSafeVersion":null}}'
 ----
 +
-This requires the `update` permission on `aiworkloads`, the `patch` permission on `aiworkloads/status`, and `kubectl` 1.24 or later.
+This requires the `update` permission on `aiworkloads`, the `patch` permission on `aiworkloads/status` and `kubectl` 1.24 or later.
 
 Clearing the minimum safe version does not bypass the `rollback: Disabled` policy of the deployed version itself.
 
@@ -182,13 +182,13 @@ A hold has no timeout; it ends when the dependency becomes ready or is removed f
 ====
 The following reasons in the workload conditions point to a configuration problem:
 
-* `InvalidDependsOn`: the deployment order of the blueprint names an unknown component, the component itself, or forms a cycle.
-* `InvalidValuesFrom`: a component reads deploy-time values from a namespace that is not used by the blueprint.
-* `LockedValueChanged`: the workload values change an automatic value that was resolved at installation time.
-* `AutoValueNeedsSingleTarget`, `AutoValuePending`, `AutoValueTarget`: an automatic value cannot be resolved, for example, because the workload targets several clusters or the {ingress} load balancer has no address yet.
-* `RollbackDisabled`: the requested version is below the minimum safe version of the workload.
-* `CRDOutdated`: the installed `AIWorkload` CRD is older than the operator. Apply the CRDs of the installed chart.
-* `SwitchStalled`: a switch between installation methods, for example, from `HelmOp` to an embedded `Bundle`, has not completed within 10 minutes. The operator keeps retrying.
+* `InvalidDependsOn`: The deployment order of the blueprint names an unknown component, the component itself, or forms a cycle.
+* `InvalidValuesFrom`: A component reads deploy-time values from a namespace that is not used by the blueprint.
+* `LockedValueChanged`: The workload values change an automatic value that was resolved at installation time.
+* `AutoValueNeedsSingleTarget`, `AutoValuePending`, `AutoValueTarget`: An automatic value cannot be resolved, for example, because the workload targets several clusters or the {ingress} load balancer has no address yet.
+* `RollbackDisabled`: The requested version is below the minimum safe version of the workload.
+* `CRDOutdated`: The installed `AIWorkload` CRD is older than the operator. Apply the CRDs of the installed chart.
+* `SwitchStalled`: A switch between installation methods, for example, from `HelmOp` to an embedded `Bundle`, has not completed within 10 minutes. The operator keeps retrying.
 ====
 
 [#aif-workload-deployment-monitoring]
@@ -198,7 +198,7 @@ include::../tasks/ai-factory-monitoring-workload-deployments.adoc[leveloffset=+1
 [#aif-workloads-delete]
 == How do I delete workloads?
 . From the main left panel, select menu:SUSE AI Factory[Workloads].
-. Select the btn:[Delete] button for the workload you want to uninstall, and confirm the deletion.
+. Select btn:[Delete] for the workload you want to uninstall, and confirm the deletion.
 
 How a workload is cleaned up depends on how it was deployed:
 
