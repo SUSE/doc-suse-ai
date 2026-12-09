@@ -13,6 +13,15 @@ ifdef::env-github[]
 :warning-caption: :warning:
 endif::[]
 
+[preface]
+[#aif-release-policy]
+== Release and upgrade policy
+
+{productname} follows a rolling release model at this time: features, bug fixes and security fixes are delivered only in new releases.
+Keep your installation up to date, and when you are more than one minor version behind, upgrade one minor version at a time, as described in link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-deployment/ai-factory-deployment-upgrade.html[How do I upgrade {productname}?].
+
+include::../references/AI-Factory-release-notes-2-5-0.adoc[leveloffset=+1]
+
 include::../references/AI-Factory-release-notes-2-4-0.adoc[leveloffset=+1]
 
 include::../references/AI-Factory-release-notes-2-3-1.adoc[leveloffset=+1]

@@ -35,16 +35,18 @@ endif::[]
 . From the main left panel, select menu:SUSE AI Factory[Apps].
 +
 ifeval::["{PROF_PRODUCT}" == "saif"]
-. Select btn:[SUSE AI Library] and select the application tile.
+. Select btn:[SUSE AI Library], find the application, and select btn:[Install].
 endif::[]
 ifeval::["{PROF_PRODUCT}" == "saifnv"]
-. Select btn:[NVIDIA AI Library] and select the application tile.
+. Select btn:[NVIDIA AI Library], find the application, and select btn:[Install].
 endif::[]
 +
 The list sorts charts supported by {productname} first by default (you can also sort by name).
 You can limit the list by entering a search string.
 If an administrator added custom chart repositories, each of them has its own library in the drop-down list.
 For more details, refer to link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-deployment/ai-factory-post-deployment.html#ai-factory-custom-repos[How do I add custom chart repositories?].
++
+To learn more about an application before installing it, select its tile, as described in xref:ai-factory-apps-details[].
 +
 [NOTE]
 .Applications from unavailable repositories
@@ -61,7 +63,7 @@ You can replace it with any valid namespace name.
 .Basic screen of the application installation wizard
 image::aif-apps-install1.png[Screenshot showing basic information about the installed application,width=50%]
 +
-. On the `Target Cluster` screen, you can review hardware requirements for the workload, specify the deployment type, and which cluster to deploy the application to.
+. On the `Target Cluster` screen, you can review the estimated CPU, memory and GPU usage of each cluster and the hardware requirements for the workload, specify the deployment type and which cluster to deploy the application to.
 +
 [#fig-aif-apps-install-target]
 .Target Cluster screen of the application installation wizard
@@ -81,3 +83,25 @@ Start the deployment by selecting btn:[Install].
 image::aif-apps-install4.png[Screenshot reviewing the installation,width=50%]
 +
 . After the installation progress bar reaches 100%, you can check the workload status by selecting menu:SUSE AI Factory[Workloads] from the left menu.
+
+[#ai-factory-apps-details]
+== How do I view details of an application?
+
+. From the main left panel, select menu:SUSE AI Factory[Apps].
+. Select the tile or list row of an application.
+A side panel opens and shows the following information:
+** The short description, the chart repository and links to the documentation, the project page and, for {nvidia} applications, the NGC page
+** The full description of the application, if available
+** Every version that the chart repository offers, newest first, with its publication date
+. To install a specific version, select it in the `Versions` section.
+The installation wizard opens with that version preselected.
+. To close the panel, press kbd:[Esc] or select the area outside the panel.
+
+[NOTE]
+====
+The full description is available for most {nvidia} applications and is taken from NGC.
+{suseai} applications and some {nvidia} applications show only the short description.
+Some NGC descriptions embed images from external hosts, which do not load in air-gapped environments.
+Versions published without a date, for example, in some OCI repositories, are listed without a date.
+If the chart repository of an application is unavailable, the panel shows the repository status and a link to the `Settings` page instead of the versions.
+====

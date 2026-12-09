@@ -1,0 +1,109 @@
+include::../common/generic-attributes.adoc[]
+// overridden title?
+ifdef::override-title[]
+= {override-title}
+endif::[]
+ifndef::override-title[]
+[#aif-release-notes-2-5-0]
+= Release 2.5.0
+endif::[]
+// overridden abstract?
+ifdef::override-abstract[]
+{override-abstract}
+endif::[]
+ifndef::override-abstract[]
+{empty}
+endif::[]
+
+// erase the flag for future overrides
+:override-abstract!:
+:override-title!:
+
+This release builds on the 2.4.x line with new blueprint capabilities (deployment order, Kustomize overlays, deploy-time values from ConfigMaps and secrets, automatic values and a rollback policy), a bundled {runai} blueprint, an operator API that is served through {ranchera} with per-request authorization, and operation without a shared personal {ranchera} token.
+It also adds an application detail panel to the `Apps` page and fixes the installation of the {nvidia} Network Operator and GPU Operator.
+
+[IMPORTANT]
+====
+This release changes how the UI extension reaches the operator and requires {ranchera} 2.13 or later.
+Upgrade the operator and the UI extension together, and review the upgrade notes before upgrading.
+====
+
+== What's new
+
+=== Blueprint capabilities
+- *Deployment order with `dependsOn`*: Blueprint components can list sibling components that must be ready before they are deployed. The operator holds a component until its dependencies have applied the current revision on every target cluster, so upgrades are ordered too. On {fleeta} 0.15 and later, it also renders the {fleeta} `dependsOn` field. A held component names the dependency that blocks it, and the {fleeta} error if that dependency failed. The operator API rejects unknown, duplicate, self-referencing and cyclic dependencies with HTTP `422` link:https://github.com/SUSE/aif/pull/360[#360].
+- *Kustomize overlays*: A component can carry a Kustomize overlay that is applied to its rendered {helm} output, either inline or from a directory of a Git-backed custom repository (`gitRef`, `https://` only). The blueprint creation wizard edits overlays and the deployment order on the `Advanced` tab of each component, with examples and warnings. The installation and btn:[Manage] wizards can add an installation-time overlay and override the deployment order, and the `Review` screen shows the effective order link:https://github.com/SUSE/aif/pull/360[#360].
+- *Deploy-time values from ConfigMaps and secrets*: The `valuesFrom` field reads up to eight ConfigMap or secret keys on the target cluster at deployment time and merges them over the inline values. The namespace must be the namespace of the component or a namespace that another component of the same blueprint deploys to link:https://github.com/SUSE/aif/pull/360[#360].
+- *Automatic values*: The `aif:auto-domain:<LABEL>` placeholder is replaced with `<LABEL>.<INGRESS_IP>.sslip.io`, and `aif:auto-ingress-class` with the default IngressClass of the cluster. The resolved values are recorded in `status.resolvedValues` of the workload and locked after installation link:https://github.com/SUSE/aif/pull/360[#360].
+- *Rollback policy*: Blueprints can set `rollback: Disabled` for versions whose upgrade migrates data that older versions cannot read. The workload records `status.minimumSafeVersion`. Rollbacks, downgrades and edits below that version are refused with HTTP `400`. The btn:[Manage] page shows the minimum safe version and disables the targets that the operator would refuse link:https://github.com/SUSE/aif/pull/360[#360].
+- *Pull secrets of additional vendors*: The `additionalPullSecretVendors` field (`suse` or `nvidia`) delivers the pull secrets of another vendor to the namespace of a component without changing its {helm} values link:https://github.com/SUSE/aif/pull/360[#360].
+- *Built-in overlay-only component*: A component can consist of a Kustomize overlay only, by using the built-in chart `aif-overlay` 1.0.0 from the `aif-builtin` repository. The chart is generated inside the operator, so nothing needs to be published, pulled or mirrored. The operator API rejects {helm} values for such a component, and the repository name `aif-builtin` is reserved link:https://github.com/SUSE/aif/pull/406[#406].
+- *Outdated CRD detection*: When the installed `Blueprint` or `AIWorkload` CRD is older than the operator, for example, with `crds.manageWithJob=false`, saving an object that uses a new field fails with HTTP `422`. The error names the dropped fields and the CRD file to apply, instead of the fields being silently dropped link:https://github.com/SUSE/aif/pull/360[#360].
+
+=== {runai} blueprint
+- *{runaia} 2.26 in a single installation*: The bundled `NVIDIA RunAI` blueprint (`nvidia-runai`) deploys the commercial {runai} 2.26 ({nvidia} AI Enterprise) on one target cluster without any required installation-time input. It installs local-path-provisioner, {certmanager}, the {prometheus} Operator and the {nvidia} GPU Operator v26.3.3, each of which can be excluded if the cluster already has it. It then checks the cluster capacity, registers the cluster with the {runaia} control plane and issues its certificates. When the installation finishes, the cluster shows as `Connected` in the {runaia} UI link:https://github.com/SUSE/aif/pull/360[#360], link:https://github.com/SUSE/aif/pull/389[#389].
+- *Credentials and entitlement*: The blueprint requires {sappco} credentials and an {nvidia} NGC key entitled to {runaia}, or an {nvidia} mirror that serves the gated charts and images. The cluster registration requires the {runaia} permission sets `Cluster edit` and `Service accounts edit` link:https://github.com/SUSE/aif/pull/360[#360].
+- *Visible preflight results*: Preflight findings appear in the pod log and in the output of `kubectl describe pod`, and the full result is stored in the `runai-backend/runai-preflight-result` ConfigMap. The thresholds can be overridden with `PREFLIGHT_MIN_CORES`, `PREFLIGHT_MIN_MEMORY_GB` and `PREFLIGHT_MIN_STORAGE_GB` (defaults 20, 32 and 160) link:https://github.com/SUSE/aif/pull/360[#360].
+- *Community open source variant*: An open source {runaia} 3.0.20 variant, `nvidia-runai-oss`, is published in the SUSE community-blueprints repository instead of the chart. It does not require an NGC key link:https://github.com/SUSE/aif/pull/360[#360].
+
+=== Security and access control
+- *Operator API served through {ranchera}*: The operator API is now served through {ranchera} at `/v1/aif-operator/api/v1/...`, using a {ranchera} `APIService` and an outbound tunnel from the operator. {ranchera} authenticates every request, and the operator checks each route with a {kube} `SubjectAccessReview` against the {productname} resources. Requests without a user get HTTP `401`, and requests without the required permission get HTTP `403` link:https://github.com/SUSE/aif/pull/383[#383].
+- *Stricter API requests*: Write requests require the `Content-Type: application/json` header (HTTP `415` otherwise). Write requests made with a browser session also require the `X-Api-Csrf` header (HTTP `403` otherwise). The wildcard CORS header is removed. The UI extension sends both headers link:https://github.com/SUSE/aif/pull/383[#383].
+- *No shared personal {ranchera} token*: The `Rancher API Access` section and its btn:[Authorize] button are removed. The operator no longer acts with the saved {ranchera} token of one user on behalf of every {productname} user. Git chart downloads use the credentials of the `ClusterRepo` resource at the indexed commit, local direct {helm} uninstallations use the service account of the operator, and direct {helm} uninstallations on downstream clusters use the {ranchera} session of the requesting user. An expired or revoked token no longer breaks the operator link:https://github.com/SUSE/aif/pull/387[#387].
+- *Installation-time customization requires permission to update blueprints*: Adding an installation-time Kustomize overlay or a deployment order override, or widening the scope of a workload that has an overlay, requires permission to update blueprints, which in practice means {ranchera} administrators. Without it, the operator API returns HTTP `403` and the wizards show the `Advanced` tab as read-only. On {kube} 1.30 and later, the chart also installs a `ValidatingAdmissionPolicy` named `<RELEASE>-advanced-customization` that applies the same rule to `kubectl` and GitOps writes. To disable it, set `advancedCustomizationPolicy.enabled=false` link:https://github.com/SUSE/aif/pull/360[#360].
+- *The `operator is unreachable` banner recovers on its own*: The `Overview`, `Blueprints` and `Workloads` pages show the banner when they cannot reach the operator, instead of silently keeping stale data. The banner disappears and the page reloads when the operator responds again, so a short outage, such as an operator rollout or a {ranchera} restart, no longer requires selecting btn:[Retry] link:https://github.com/SUSE/aif/pull/383[#383].
+
+=== Application catalog
+- *Application detail panel*: Selecting an application on the `Apps` page opens a side panel that shows the full NGC overview of the application, its documentation links and every version that its repository offers, with publication dates. Selecting a version opens the installation wizard with that version preselected. Tiles and list rows have an explicit btn:[Install]. 108 of the 121 {nvidia} catalog entries now include an overview link:https://github.com/SUSE/aif/pull/364[#364].
+- *Standard resource gauges*: The CPU, memory and GPU columns on the `Target` screen of the installation wizards now use the standard {ranchera} percentage gauges link:https://github.com/SUSE/aif/pull/375[#375].
+- *{nvidia} catalog refresh*: The weekly {nvidia} AI Enterprise catalog refreshes are included link:https://github.com/SUSE/aif/pull/368[#368], link:https://github.com/SUSE/aif/pull/384[#384], link:https://github.com/SUSE/aif/pull/394[#394], link:https://github.com/SUSE/aif/pull/403[#403].
+- *Installation wizard checks*: The blueprint installation wizard warns about each component whose chart is already installed as a {helm} release on a target cluster. The check for missing credentials now also covers the gated `nvidia-runai` repository. An anonymous {nvidia} mirror no longer disables btn:[Install] link:https://github.com/SUSE/aif/pull/360[#360].
+
+== Key fixes
+- Blueprints that include the {nvidia} Network Operator now install. Previously, the pre-install hook of the chart failed with `cannot unmarshal object into Go struct field LocalObjectReference.spec.template.spec.imagePullSecrets.name of type string`, because injected pull secrets were written in a format that the chart does not expect. The fix covers blueprint, application wizard, {fleeta} and GitOps installations link:https://github.com/SUSE/aif/pull/373[#373], link:https://github.com/SUSE/aif/pull/390[#390].
+- The {nvidia} GPU Operator and Network Operator no longer render invalid container images. Previously, injecting pull secrets created an `operator.image` map that replaced the default image of the chart. The map is now only created for `k8s-nim-operator`, and the values you provide are preserved link:https://github.com/SUSE/aif/pull/390[#390].
+- A pull secret that you choose is kept. The operator no longer replaces an `imagePullSecrets` or `global.imagePullSecrets` value set by the blueprint or on the `Values` tab with `suse-ai-pull-combined`. An empty list set on the `Values` tab now means no pull secret link:https://github.com/SUSE/aif/pull/360[#360].
+- In GitOps mode, removing one target workspace of a workload, for example, `local`, no longer deletes a published `Bundle` file that another selected workspace still needs link:https://github.com/SUSE/aif/pull/360[#360].
+- Components of workloads created by the previous release can now be excluded. Embedded `Bundle` resources written by 2.4.0 are adopted on the first reconciliation, so they can be excluded or switched to a `HelmOp` instead of being refused link:https://github.com/SUSE/aif/pull/360[#360].
+- Deleting a workload now waits for {fleeta} to release the resources of each component and retries on transient errors. After 10 minutes, the deletion proceeds and the operator emits a `KeepResourcesNotReleased` warning event that names the affected clusters link:https://github.com/SUSE/aif/pull/360[#360].
+- Workloads no longer report `Ready` too early. The operator now waits until every target cluster has applied the current revision link:https://github.com/SUSE/aif/pull/360[#360].
+- A rollback now waits until the cluster reports the target version again instead of succeeding immediately link:https://github.com/SUSE/aif/pull/360[#360].
+- Overlays whose root file is named `kustomization.yml` or `Kustomization` are no longer silently ignored. They are renamed to `kustomization.yaml` and take effect link:https://github.com/SUSE/aif/pull/360[#360].
+- Chart download failures with HTTP `401` or `403` now explain whether the credentials were rejected or are not entitled to the chart, for example, an NGC key without access to gated NIM, cuOpt or {runaia} charts. The btn:[Test] action on the *Settings* page shows the same explanation link:https://github.com/SUSE/aif/pull/360[#360].
+
+== Upgrade notes
+- *{ranchera} 2.13 or later is required*: The UI extension now declares `catalog.cattle.io/rancher-version: >= 2.13.0-0` link:https://github.com/SUSE/aif/pull/383[#383].
+- *Upgrade the operator and the UI extension together*: Then reload the {ranchera} UI. An older UI extension shows `Cannot connect to the SUSE AI operator` with the new operator. The operator upgrades the UI extension automatically unless `aiExtension.enabled=false` is set. In that case, upgrade the UI extension manually link:https://github.com/SUSE/aif/pull/383[#383], link:https://github.com/SUSE/aif/pull/387[#387].
+- *Do not upgrade with `helm upgrade --reuse-values`*: The option keeps the pinned `manager.image.tag`, `aiExtension.source.helm.version` and `aiExtension.extension.version` values of the previous release, so the new chart would run the old operator. Use `--reset-then-reuse-values` ({helm} 3.14 or later), or pass the new versions explicitly. The chart refuses to render when one of these values is older than the `appVersion` of the chart. In the {ranchera} `Apps` page, edit or remove a pinned `manager.image.tag` or `aiExtension` version shown in the upgrade form link:https://github.com/SUSE/aif/pull/383[#383].
+- *Integrations must use the `/v1/aif-operator` path*: The {kube} service proxy URL (`/api/v1/namespaces/<NAMESPACE>/services/http:aif-operator:8080/proxy/...`) no longer works, and the `aif-operator` service is removed. Read requests work with `kubectl get --raw /v1/aif-operator/api/v1/...` through a {ranchera} kubeconfig file. Write requests need a client that sends `Content-Type: application/json`, for example, `curl` with a {ranchera} API token link:https://github.com/SUSE/aif/pull/383[#383].
+- *Git chart repositories must use HTTPS or SSH*: Migrate `http://`, `git://` and file system Git remotes to HTTPS or SSH mirrors before upgrading. HTTPS Git verifies certificates, so disable `insecureSkipTLSVerify` and provide the private CA certificate instead. SSH credential secrets require a `known_hosts` key link:https://github.com/SUSE/aif/pull/387[#387].
+- *HTTPS proxy*: If the operator uses `HTTPS_PROXY`, `NO_PROXY` must include the service CIDR of the cluster, for example, `10.43.0.0/16`, or the cluster IP of the `rancher-internal` service. Otherwise, the tunnel to {ranchera} goes through the proxy, the new pods never become ready, and `helm upgrade --wait` fails link:https://github.com/SUSE/aif/pull/383[#383].
+- *New and removed chart values*: `aggregation.enabled` (default `true`) controls the `APIService`. Installing on a cluster without {ranchera} requires `aggregation.enabled=false`, which also disables the UI extension. `aggregation.secretNamespace` (default `cattle-system`) holds the tunnel secret `aif-operator-aggregation`; keep it outside the operator namespace. `advancedCustomizationPolicy.enabled` controls the new admission policy. `api.port` is removed and ignored if still set link:https://github.com/SUSE/aif/pull/383[#383], link:https://github.com/SUSE/aif/pull/360[#360].
+- *Updated `Blueprint` and `AIWorkload` CRDs*: The new fields require the CRDs shipped with this release. The CRD hook job of the chart applies them on upgrade. Downgrading the operator is not supported after objects use these fields link:https://github.com/SUSE/aif/pull/360[#360].
+- *Render digests change once*: Adding or removing `dependsOn`, upgrading {fleeta} to 0.15, or an overlay that {fleeta} previously skipped changes the render digest of the affected workloads once link:https://github.com/SUSE/aif/pull/360[#360].
+- *Workloads that may stop rendering*: A blueprint whose `valuesFrom` field reads from a namespace outside the blueprint stops rendering with the reason `InvalidValuesFrom` until it is fixed. Workloads with automatic values that already target several clusters keep their recorded values and report an `AutoValueTarget` warning link:https://github.com/SUSE/aif/pull/360[#360].
+- *Applications installed with the application wizard of earlier versions*: Their `suse-ai-pull-secret-<HOST>` secrets are no longer refreshed from operator credentials. After rotating credentials, upgrade these applications with the application wizard, which switches them to `suse-ai-pull-combined`, before revoking the old credentials. Do not delete these secrets link:https://github.com/SUSE/aif/pull/383[#383].
+- *Saved `operator.image` overrides*: Correct malformed `operator.image` maps saved in earlier workload overrides for the GPU Operator or Network Operator manually link:https://github.com/SUSE/aif/pull/390[#390].
+- *Events in workload namespaces*: Warning events such as `SwitchStalled` and `KeepResourcesNotReleased` require `create` and `patch` permissions on `events` in the namespace of the workload. The chart grants them only in the extensions namespace. Until they are granted cluster-wide, these events appear only in the operator log link:https://github.com/SUSE/aif/pull/360[#360].
+
+== Known issues and limitations
+- Installing on a cluster without {ranchera} fails unless `aggregation.enabled=false` is set, and the UI extension does not work in that mode.
+- Offline renders, such as `helm template` or Argo CD, must pass `--api-versions admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy`, otherwise the advanced customization policy is not rendered. On {kube} versions earlier than 1.30, only the operator API check applies, so grant permissions to create or update `AIWorkload` resources only to trusted users.
+- {productname} write permissions delegate execution to the operator and {fleeta}. They do not provide tenant isolation, so restrict them, and the administration of repositories, to trusted administrators.
+- Charts from Git chart repositories are limited to a 4 MiB compressed archive, 32 MiB unpacked and a 16 MiB index. A Git CA certificate configured on the *Settings* page must contain a single certificate.
+- Uninstalling a local direct {helm} application runs as the service account of the operator. Charts with cluster-scoped resources or delete hooks, such as the {nvidia} GPU Operator, require chart-specific permissions or an administrator uninstallation from the {ranchera} `Apps` page. Until then, the workload keeps its finalizer and reports a condition.
+- On downstream clusters, the browser session that started a direct {helm} uninstallation confirms the cleanup to the operator. A workload deleted with `kubectl` keeps its finalizer until the cleanup is acknowledged. Use {fleeta}-managed workloads for unattended life cycle management on downstream clusters.
+- A component held by `dependsOn` has no timeout. It waits until the dependency becomes ready or is removed from the order.
+- After a failed upgrade to a version with `rollback: Disabled`, an administrator must reset `spec.source.blueprint.version` and clear `status.minimumSafeVersion` manually to move below that version.
+- The `valuesFrom` namespace checks guard against mistakes and are not a security boundary. Restrict who can create blueprints.
+- Kustomize overlays do not post-render {helm} hooks.
+- `aif:auto-domain` resolves to an `sslip.io` name, which requires public DNS. On air-gapped clusters, set the value explicitly, for example, `global.domain`.
+- Some NGC overviews in the application detail panel embed images from external hosts. These images do not load in air-gapped environments.
+- The GitOps installation mode is not supported for the `NVIDIA RunAI` and `NVIDIA RunAI OSS` blueprints, because the {runaia} charts exceed the 1 MiB limit of {helm} release secrets when embedded in `Bundle` resources. Use the default {fleeta} `HelmOp` installation mode.
+- On downstream clusters, the `aif-overlay` bundle of the {runaia} blueprint can show `Modified` with the message `namespace.v1 runai is not owned by us`. The namespace, its labels and the installation are not affected.
+- Install the {runaia} blueprint only on clusters where untrusted users cannot create {ingress} resources. Anyone who can create an {ingress} for the {runaia} host on a shared {ingress} controller could intercept the registration credentials.
+- The legacy shared Model Registry mode of {kubeflow} is deprecated in favor of per-profile Model Registries.
+- `Settings.spec.rancherCatalog` is deprecated and ignored. The CRD keeps the field for compatibility.
+- The `operator.service` value of the `aif-ui` chart is deprecated and no longer used.
+
+Full Changelog: link:++https://github.com/SUSE/aif/compare/aif-operator-2.4.0...aif-operator-2.5.0++[aif-operator-2.4.0...aif-operator-2.5.0]

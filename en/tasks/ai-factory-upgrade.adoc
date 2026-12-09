@@ -19,11 +19,7 @@ endif::[]
 :override-abstract!:
 :override-title!:
 
-[IMPORTANT]
-====
-New releases may include breaking changes that require manual intervention.
-Always review the companion `README` file for release-specific instructions before upgrading.
-====
+include::../snippets/aif-release-policy.adoc[]
 
 To upgrade {productname} on the command line, follow these steps:
 
@@ -91,8 +87,65 @@ In an air-gapped environment, mirror this image or override the registry.
 [IMPORTANT]
 .Changes to review before upgrading to {aif-latest-version}
 ====
+* *{ranchera} 2.14 or later is required.*
+The UI extension cannot be installed on earlier {ranchera} versions.
+
+* *Upgrade the operator and the UI extension together, then reload the {ranchera} UI.*
+The UI extension now reaches the operator through {ranchera}.
+An older UI extension shows `Cannot connect to the SUSE AI operator` with the new operator.
+The operator upgrades the UI extension automatically unless `aiExtension.enabled=false` is set; in that case, upgrade the UI extension manually.
+
+* *Do not upgrade with `--reuse-values`.*
+This option keeps the `manager.image.tag`, `aiExtension.source.helm.version` and `aiExtension.extension.version` values pinned by the previous release, so the new chart would run the old operator.
+Pass your values file with `-f` as shown in the procedure above, use `--reset-then-reuse-values` ({helm} 3.14 or later), or set the new versions explicitly.
+The chart refuses to render when one of these values is older than the `appVersion` of the chart, and the error names the value.
+When upgrading on the {ranchera} `Apps` page, edit or remove a pinned `manager.image.tag` or `aiExtension` version shown in the upgrade form.
+
+* *The operator API is served through {ranchera}.*
+The operator no longer listens on port 8080, and the `aif-operator` service is removed.
+Scripts that call the operator API through the {kube} service proxy URL (`/api/v1/namespaces/<NAMESPACE>/services/http:aif-operator:8080/proxy/...`) must use `/v1/aif-operator/api/v1/...` through {ranchera} instead.
+Read requests work with `kubectl get --raw /v1/aif-operator/api/v1/...` and a kubeconfig file that connects through {ranchera}.
+Write requests require the `Content-Type: application/json` header, for example, sent by `curl` with a {ranchera} API token.
+Every request is checked against the permissions of the calling user on {productname} resources.
+
+* *An operator pod is ready only while its tunnel to {ranchera} is connected.*
+If the new pods cannot reach {ranchera}, `helm upgrade --wait` fails and the previous pods keep running.
+If the operator uses an HTTPS proxy (`HTTPS_PROXY`), add the service CIDR of the cluster, for example, `10.43.0.0/16`, or the cluster IP of the `rancher-internal` service in the `cattle-system` namespace to `NO_PROXY`.
+Domain suffixes such as `.svc` do not match the IP address that the tunnel connects to.
+
+* *New and removed chart values.*
+`aggregation.enabled` (default `true`) controls the {ranchera} `APIService`.
+Installing on a cluster without {ranchera} requires `aggregation.enabled=false`, which also disables the UI extension.
+`aggregation.secretNamespace` (default `cattle-system`) is the namespace of the tunnel secret `aif-operator-aggregation`; keep it outside the operator namespace.
+`advancedCustomizationPolicy.enabled` (default `true`) controls the admission policy for installation-time customization described in link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-usage/ai-factory-managing-blueprints.html#ai-factory-managing-blueprints-advanced[Who can customize a blueprint at installation time?].
+`api.port` is removed and ignored if still set.
+
+* *Git chart repositories must use HTTPS or SSH.*
+Migrate `http://`, `git://` and file system Git remotes to HTTPS or SSH mirrors before upgrading.
+HTTPS Git verifies certificates, so provide the private CA certificate instead of skipping TLS verification.
+SSH credential secrets require a `known_hosts` key, as described in xref:ai-factory-git-chart-repos[].
+
+* *The `Blueprint` and `AIWorkload` CRDs are updated.*
+The CRD job applies the changes during the upgrade.
+If you set `crds.manageWithJob=false`, apply the new CRDs before upgrading; otherwise, saving objects that use the new fields fails with HTTP `422`.
+Downgrading the operator is not supported after objects use the new fields.
+
+* *Applications installed with the application wizard of earlier versions.*
+Their `suse-ai-pull-secret-<HOST>` secrets are no longer refreshed from operator credentials.
+After rotating credentials, upgrade these applications with the application wizard, which switches them to the `suse-ai-pull-combined` secret, before you revoke the old credentials.
+Do not delete these secrets.
+
+* *Grant permissions for events in workload namespaces.*
+Warning events such as `SwitchStalled` and `KeepResourcesNotReleased` require the `create` and `patch` permissions on `events` in the namespace of the workload.
+The chart grants them only in the extensions namespace.
+Until you grant them cluster-wide to the operator service account, these events appear only in the operator log.
+====
+
+[IMPORTANT]
+.Changes to review when upgrading from 2.4.x
+====
 * *Upgrade the operator and the UI extension to matching versions.*
-The fixes for `None` and partial secret references on the `Settings` page require both the operator and the UI extension in version {aif-latest-version}.
+The fixes for `None` and partial secret references on the `Settings` page require both the operator and the UI extension in version 2.4.0 or newer.
 
 * *The `Settings` and `InstallAIExtension` CRDs are updated.*
 The `name` and `key` of a secret reference must not be empty.

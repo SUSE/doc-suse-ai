@@ -54,6 +54,7 @@ The instance name, namespace, target cluster and deployment type cannot be chang
 . On the `Configuration` screen, edit the values of the components you want to change.
 To remove a component from the workload, clear its btn:[Include] check box.
 At least one component must remain included.
+To change the deployment order or the Kustomize overlay of a component, use its `Advanced` tab, as described in xref:ai-factory-managing-blueprints-advanced[].
 +
 [WARNING]
 ====
@@ -88,7 +89,34 @@ If an upgrade does not complete successfully, you can return the workload to the
 ====
 A blueprint version becomes a rollback target only after it has been fully rolled out across every target cluster of the workload.
 A workload that has never reached this state has no rollback target, and the btn:[Roll Back] button is not available.
+
+A rollback completes only after the cluster reports the target version again.
 ====
+
+[#aif-bp-workloads-min-safe-version]
+=== Blueprint versions that cannot be rolled back
+
+A blueprint version can set `rollback: Disabled` when its upgrade migrates data that older versions cannot read.
+Before {productname} deploys such a version for the first time, it records that version as the minimum safe version of the workload (`status.minimumSafeVersion`).
+After that, the workload cannot be moved below the minimum safe version, whether by btn:[Roll Back], by btn:[Upgrade] to an older version, or by editing `spec.source.blueprint.version`.
+The btn:[Manage] page shows the minimum safe version and disables the versions that would be refused.
+If the version is changed outside the UI, the operator keeps the deployed version and reports the reason `RollbackDisabled`.
+
+If a failed upgrade leaves the minimum safe version higher than you want, an administrator can clear it:
+
+. Set `spec.source.blueprint.version` back to the version you want, for example, with `kubectl edit`.
+Do this first, because the next deployment of the rollback-disabled version records the minimum safe version again.
+. Clear the minimum safe version:
++
+[source,console,subs="+attributes"]
+----
+{prompt_user}kubectl patch aiworkload <WORKLOAD> -n <WORKLOAD_NAMESPACE> --subresource=status --type=merge \
+  -p '{"status":{"minimumSafeVersion":null}}'
+----
++
+This requires the `update` permission on `aiworkloads`, the `patch` permission on `aiworkloads/status` and `kubectl` 1.24 or later.
+
+Clearing the minimum safe version does not bypass the `rollback: Disabled` policy of the deployed version itself.
 
 [#aif-bp-workloads-retry]
 == How do I retry a failed deployment?
@@ -141,6 +169,28 @@ A pod that is stuck for a reason reported only as a pod event, such as a volume 
 If a workload stays `Pending` for an unexpectedly long time, inspect its pods in {ranchera} or with `kubectl describe pod`.
 ====
 
+[NOTE]
+.Components waiting for their dependencies
+====
+If a blueprint defines a deployment order, a component is held until the components it depends on have applied the current revision on every target cluster.
+The status of a held component names the dependency that blocks it and, if that dependency failed, the reason reported by {fleeta}.
+A hold has no timeout; it ends when the dependency becomes ready or is removed from the deployment order.
+====
+
+[NOTE]
+.Status reasons
+====
+The following reasons in the workload conditions point to a configuration problem:
+
+* `InvalidDependsOn`: The deployment order of the blueprint names an unknown component, the component itself, or forms a cycle.
+* `InvalidValuesFrom`: A component reads deploy-time values from a namespace that is not used by the blueprint.
+* `LockedValueChanged`: The workload values change an automatic value that was resolved at installation time.
+* `AutoValueNeedsSingleTarget`, `AutoValuePending`, `AutoValueTarget`: An automatic value cannot be resolved, for example, because the workload targets several clusters or the {ingress} load balancer has no address yet.
+* `RollbackDisabled`: The requested version is below the minimum safe version of the workload.
+* `CRDOutdated`: The installed `AIWorkload` CRD is older than the operator. Apply the CRDs of the installed chart.
+* `SwitchStalled`: A switch between installation methods, for example, from `HelmOp` to an embedded `Bundle`, has not completed within 10 minutes. The operator keeps retrying.
+====
+
 [#aif-workload-deployment-monitoring]
 :override-title: How do I monitor AI workload deployments?
 include::../tasks/ai-factory-monitoring-workload-deployments.adoc[leveloffset=+1]
@@ -148,13 +198,47 @@ include::../tasks/ai-factory-monitoring-workload-deployments.adoc[leveloffset=+1
 [#aif-workloads-delete]
 == How do I delete workloads?
 . From the main left panel, select menu:SUSE AI Factory[Workloads].
-. Select the btn:[Delete] button for the workload you want to uninstall, and confirm the deletion.
+. Select btn:[Delete] for the workload you want to uninstall, and confirm the deletion.
+
+How a workload is cleaned up depends on how it was deployed:
+
+* *{fleeta}-managed workloads*, including all blueprint workloads, are cleaned up by {fleeta}.
+The deletion waits until {fleeta} has released the resources of each component.
+If {fleeta} has not released them after 10 minutes, the deletion proceeds and the operator emits a `KeepResourcesNotReleased` warning event that names the clusters.
+Resources may then remain on those clusters and need manual cleanup.
+* *Application workloads deployed with {helm} on the local cluster* are uninstalled by the operator with its own service account.
+Before it starts, the operator checks that it has permission to delete the resources of the release.
+* *Application workloads deployed with {helm} on a downstream cluster* are uninstalled with your {ranchera} session.
+The UI waits until the application is removed and then confirms the cleanup to the operator.
+
+[NOTE]
+.Uninstalling charts with cluster-scoped resources or delete hooks
+====
+The service account of the operator can delete standard namespaced resources.
+Charts with cluster-scoped resources or delete hooks, such as the {nvidia} GPU Operator, require additional permissions.
+If the permission check fails, the workload keeps its finalizer and reports a condition that lists the missing permissions.
+Either grant these permissions to the operator service account, or uninstall the release on the {ranchera} `Apps` page of the local cluster.
+After the release is removed, the operator completes the deletion.
+Do not remove the finalizer manually.
+====
 
 [NOTE]
 .Deleting workloads outside the UI
 ====
-Deleting an `AIWorkload` resource with `kubectl` or through GitOps uninstalls the underlying {helm} chart only when a {ranchera} API token is configured in the `Rancher API Access` section of menu:SUSE AI Factory[Settings].
+Deleting an `AIWorkload` resource with `kubectl` or through GitOps works for {fleeta}-managed workloads and for {helm} workloads on the local cluster.
 
-Without a token, the deletion is intentionally held rather than leaving the {helm} release behind, and the workload reports that it is waiting for the uninstall.
-To complete such a deletion, either configure a token or uninstall the application from the {ranchera} `Apps` page.
+For a {helm} workload on a downstream cluster, the workload keeps its finalizer until the cleanup is confirmed, because the operator does not hold credentials for the downstream cluster.
+To complete such a deletion, uninstall the {helm} release on the downstream cluster, for example, with `helm uninstall` or on the {ranchera} `Apps` page, and then confirm the cleanup by annotating the workload:
+
+[source,console,subs="+attributes"]
+----
+{prompt_user}kubectl annotate aiworkload <WORKLOAD> -n <WORKLOAD_NAMESPACE> \
+  --resource-version=<RESOURCE_VERSION> --overwrite \
+  "ai-factory.suse.com/external-helm-cleanup=<WORKLOAD_UID>/<CLUSTER_ID>/<TARGET_NAMESPACE>/<RELEASE>"
+----
+
+Take the values from the terminating workload: `<RESOURCE_VERSION>` and `<WORKLOAD_UID>` from `metadata`, `<TARGET_NAMESPACE>` from `spec.targetNamespace`, and `<RELEASE>` from `spec.source.app.release`.
+`<CLUSTER_ID>` is the {ranchera} ID of the downstream cluster.
+The operator removes the finalizer after it has checked the confirmation against the current target.
+Use {fleeta}-managed workloads for unattended life cycle management on downstream clusters.
 ====

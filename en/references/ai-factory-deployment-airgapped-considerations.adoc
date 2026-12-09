@@ -64,7 +64,18 @@ Tests of unsaved repositories cannot reach private network addresses, so apply t
 {productname} propagates the certificate to {ranchera} and {fleeta}, and handles certificate and credential rotation, so you do not need to disable TLS verification.
 
 * *Private Git repositories.* Blueprint input and GitOps output support HTTPS Git repositories with credentials and a private CA certificate.
-Git over SSH is not supported.
+Git over SSH is not supported for them.
+Git chart repositories support HTTPS and SSH, as described in link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-deployment/ai-factory-post-deployment.html#ai-factory-git-chart-repos[How does {productname} access Git-backed chart repositories?].
+Mirror the Git repository together with its chart content, not only the container images.
+
+* *Automatic values.* The `aif:auto-domain` placeholder in blueprint values resolves to an `sslip.io` host name, which requires public DNS.
+In air-gapped environments, set the domain explicitly, for example, with `global.domain`.
+
+* *Application descriptions.* Some NGC descriptions in the application detail panel embed images from external hosts.
+These images do not load in air-gapped environments.
+
+* *Operator connection to {ranchera}.* The operator API is served through a tunnel from the operator to {ranchera}.
+If the operator uses an HTTPS proxy, add the service CIDR of the cluster or the cluster IP of the `rancher-internal` service to `NO_PROXY`, otherwise the operator pods do not become ready.
 
 * *Container images.* Set `global.imageRegistry` on the `aif-operator` chart to redirect every image shipped by the operator and the UI extension to your local registry, and set `global.imagePullSecrets` for the corresponding credentials.
 The CRD lifecycle job additionally requires the `kubectl` image defined by the `crds.image` values, and the {ranchera} readiness job requires the `kubectl` image defined by the `global.kubectl.image` values, so mirror these images as well.

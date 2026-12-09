@@ -4,7 +4,8 @@
 ifeval::["{PROF_PRODUCT}" != "suseai"]
 [#ai-factory-requirements-rancher-version]
 == Supported {ranchera} version
-{productname} requires {ranchera} version 2.14.x.
+{productname} requires {ranchera} version 2.14 or later.
+The operator API is served through {ranchera}, so {productname} cannot be used without {ranchera}.
 endif::[]
 
 [#ai-reqs-rancher-hw]

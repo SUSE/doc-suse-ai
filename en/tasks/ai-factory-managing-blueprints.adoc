@@ -44,6 +44,7 @@ When you copy a blueprint, the copy becomes a custom blueprint without the partn
 
 . From the main left panel, select menu:SUSE AI Factory[Blueprints > Create].
 . On the `Basic Info` screen, enter the name, version and optional description of the blueprint.
+If an upgrade to this version migrates data that older versions cannot read, set the rollback policy to `Disabled`, as described in xref:aif-bp-workloads-min-safe-version[].
 +
 [#fig-aif-bps-create-basic]
 .Basic information about a blueprint
@@ -62,6 +63,12 @@ image::aif-bp-create2.png[Screenshot showing how to add applications to a bluepr
 .Custom applications configuration
 image::aif-bp-create3.png[Screenshot showing how to modify configuration of applications belonging to a blueprint,scaledwidth=50%]
 +
+. (_Optional_) On the `Advanced` tab of a component, configure how the component is deployed:
+** *Deployment order*: Select the components that must be ready before this component is deployed.
+** *Kustomize overlay*: Add a Kustomize overlay that is applied to the rendered {helm} output of the component, either inline or from a directory of a Git-backed custom repository.
+** *Values from ConfigMaps and secrets*: Add ConfigMap or secret keys that are read on the target cluster at deployment time and merged over the inline values.
++
+For details, refer to xref:ai-factory-managing-blueprints-ordering[].
 . On the `Review & Create` screen, verify that the entered information is correct and confirm with btn:[Create].
 +
 [#fig-aif-bps-create-review]
@@ -103,16 +110,21 @@ endif::[]
 . On the `Basic Info` screen, customize the default name and target namespace for your workload.
 The wizard suggests a new namespace with a random suffix, for example, `chatbot-k3x9q2a`, so that each installation of the same blueprint uses its own namespace.
 . On the `Target` screen, specify the deployment type and the target cluster for your workload.
-You can also review the estimated hardware requirements for the workload.
+You can also review the estimated CPU, memory and GPU usage of each cluster and the hardware requirements of the workload.
 . (_Optional_) On the `Configuration` screen, customize the blueprint for this deployment.
 Leave a component untouched to keep the blueprint defaults.
 ** To override the default {helm} values of a component, edit its values.
 ** To leave a component out of the deployment, clear its btn:[Include] check box.
 At least one component must remain included.
+** To change the deployment order or add an installation-time Kustomize overlay, use the `Advanced` tab of the component.
+This requires permission to update blueprints, as described in xref:ai-factory-managing-blueprints-advanced[].
 +
 {productname} saves only the values that you change.
 A workload whose configuration differs from the blueprint defaults is marked as `Customized` on the `Workloads` page.
-. On the `Review` screen, verify that the configuration is correct:
++
+The wizard warns about each component whose chart is already installed as a {helm} release on a target cluster.
+The warning is advisory and only compares chart names.
+. On the `Review` screen, which also shows the effective deployment order of the components, verify that the configuration is correct:
   * **Default storage class.** Ensure that a default storage class is set on the target cluster.
   Applications such as {milvus} and {qdrant} require persistent storage.
   If no default storage class is available, pods remain in the Pending state.
@@ -218,6 +230,65 @@ Because this template serves the production cluster, name the blueprint `bluepri
 To apply a new blueprint version during future maintenance window upgrades, select menu:SUSE AI Factory[Workloads] and select the corresponding btn:[Upgrade] button.
 ====
 
+
+[#ai-factory-managing-blueprints-ordering]
+== How do I control the deployment order, overlays and values of blueprint components?
+
+Each component of a blueprint can define how and when it is deployed.
+You can set these options on the `Advanced` tab of the component in the blueprint wizards, or directly in the `Blueprint` resource, as described in link:https://documentation.suse.com/suse-ai-factory/latest/html/AI-Factory-bp-creating/aif-bp-creating-whatis.html[What is a blueprint?].
+
+Deployment order (`dependsOn`)::
+Lists the components that must be ready before this component is deployed, up to 32.
+{productname} holds the component until its dependencies have applied the current revision on every target cluster, so upgrades are ordered too.
+While a component is held, its status names the dependency that blocks it.
+The blueprint is rejected if a dependency names an unknown component or the component itself, is listed twice, or forms a cycle.
+
+Kustomize overlay (`kustomize`)::
+Applies a Kustomize overlay to the rendered {helm} output of the component, for example, to add a resource or patch a field that the chart does not expose as a value.
+The overlay is either inline, as a set of files, or a directory of a Git-backed custom repository that uses `https://`.
+The root file of the overlay must be `kustomization.yaml`.
+Kustomize overlays do not post-render {helm} hooks.
+
+Values from ConfigMaps and secrets (`valuesFrom`)::
+Reads up to eight ConfigMap or secret keys on the target cluster at deployment time and merges them over the inline values.
+The default key is `values.yaml`.
+The ConfigMap or secret must be in the namespace of the component or in a namespace that another component of the same blueprint deploys to.
+This check guards against mistakes and is not a security boundary, so restrict who can create blueprints.
+
+Pull secrets of additional vendors (`additionalPullSecretVendors`)::
+Delivers the registry pull secrets of another vendor (`suse` or `nvidia`) to the namespace of the component, without changing its {helm} values.
+
+[NOTE]
+.Automatic values
+====
+Blueprint values can contain the following placeholders, which {productname} resolves from the target cluster at installation time:
+
+* `aif:auto-domain:<LABEL>` becomes `<LABEL>.<INGRESS_IP>.sslip.io`.
+`sslip.io` is a public DNS service; in air-gapped environments, set the value explicitly.
+* `aif:auto-ingress-class` becomes the default IngressClass of the cluster.
+
+Automatic values require a single target cluster.
+After installation, the resolved values are locked and cannot be edited.
+Moving the workload to another cluster resolves them again.
+====
+
+[#ai-factory-managing-blueprints-advanced]
+== Who can customize a blueprint at installation time?
+
+Installation-time Kustomize overlays are applied by {fleeta} with the permissions of its agent on the target cluster, so they can create any resource there.
+The following changes therefore require permission to update blueprints (`update` on `blueprints.ai-factory.suse.com`), which in practice means {ranchera} administrators:
+
+* Adding or changing an installation-time overlay or a deployment order override
+* For a workload with an overlay: adding a target cluster, changing the target namespace, or switching to another blueprint or source type
+
+Without this permission, the `Advanced` tab of the installation and btn:[Manage] wizards is read-only, and the operator API rejects such changes with HTTP `403`.
+Editing values, changing the blueprint version, removing target clusters and removing an overlay or a custom order are not affected.
+
+On {kube} 1.30 and later, the `aif-operator` chart also installs a `ValidatingAdmissionPolicy` named `<RELEASE>-advanced-customization` that applies the same rule to changes made with `kubectl` or GitOps.
+A GitOps agent that writes overlays or deployment order overrides needs the `update` permission on `blueprints`.
+To disable the policy, set `advancedCustomizationPolicy.enabled=false`.
+If you render the chart offline, for example, with `helm template` or Argo CD, pass `--api-versions admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy`, otherwise the policy is not rendered.
+On earlier {kube} versions, only the operator API check applies, so grant the permissions to create or update `AIWorkload` resources only to trusted users.
 
 [#ai-factory-blueprints-customize-cmdline]
 == How do I customize AI blueprints on the command line?
