@@ -1,4 +1,9 @@
 <revhistory xml:id="rh-ai-deployment-airgapped">
+  <revision><date>2026-12-10</date>
+    <revdescription>
+      <para>Updated the SUSE AI Observability Extension chart archive and setup image for disconnected installations.</para>
+    </revdescription>
+  </revision>
   <revision><date>2026-11-16</date>
     <revdescription>
       <para>

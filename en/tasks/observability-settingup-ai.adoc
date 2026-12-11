@@ -134,8 +134,8 @@ For multi-cluster setups, you must expose the {sobservability} API and collector
 Refer to the guide on link:https://documentation.suse.com/cloudnative/suse-observability/latest/en/setup/install-stackstate/kubernetes_openshift/ingress.html[exposing {sobservability} outside of the cluster].
 ====
 . *Install the {sobservability} extension.*
-This procedure installs the {suseai} Observability Extension chart 3.0.0 and its native StackPack.
-The chart uses the setup image `dp.apps.rancher.io/containers/suse-ai-observability-extension-setup:3.0.0-9.1`.
+This procedure installs the {suseai} Observability Extension chart 3.1.0 and its native StackPack.
+The chart uses the setup image `dp.apps.rancher.io/containers/suse-ai-observability-extension-setup:3.1.0-11.1`.
 Before upgrading from 2.x, follow the link:{dsc}/suse-ai/1.0/html/AI-monitoring/index.html#ai-monitoring-integration-upgrade[upgrade procedure], including exporting your customizations.
 Create a new {helm} values file named `genai_values.yaml`.
 Before creating the file, review the placeholders below.
@@ -221,7 +221,7 @@ ifeval::["{PROF_DEPLOYMENT}" == "standard"]
 ----
 {prompt_user}helm upgrade --install ai-obs \
   oci://dp.apps.rancher.io/charts/suse-ai-observability-extension \
-  --version 3.0.0 \
+  --version 3.1.0 \
   -f genai_values.yaml --namespace so-extensions --create-namespace
 ----
 endif::[]
@@ -229,7 +229,7 @@ ifeval::["{PROF_DEPLOYMENT}" == "airgapped"]
 [source,bash,subs="+attributes"]
 ----
 {prompt_user}helm upgrade --install ai-obs \
-  charts/suse-ai-observability-extension-3.0.0.tgz \
+  charts/suse-ai-observability-extension-3.1.0.tgz \
   -f genai_values.yaml --namespace so-extensions --create-namespace
 ----
 endif::[]
@@ -249,7 +249,7 @@ The {suseai} Observability Extension uses native {otelemetry} service identities
 ====
 +
 [IMPORTANT]
-.Upgrading from Extension 2.x to 3.0.0
+.Upgrading from Extension 2.x
 ====
 Export customized StackPack settings, monitor overrides and custom views before upgrading.
 The setup Job upgrades the existing instance with `--unlocked-strategy overwrite`, replacing unlocked settings.
@@ -341,7 +341,7 @@ Create an image pull secret for your local registry.
 endif::[]
 +
 Create `otel-native-values.yaml` and install the Collector as described in link:{dsc}/suse-ai/1.0/html/AI-monitoring/index.html#ai-monitoring-native-collector-deploy[Installing or upgrading the Collector].
-This values file selects the configuration bundled with the Collector image and provides the credentials, endpoint and permissions required by Extension 3.0.0.
+This values file selects the configuration bundled with the Collector image and provides the credentials, endpoint and permissions required by Extension 3.1.0.
 Enable the product profiles for the applications that you monitor.
 For air-gapped deployments, use the downloaded chart archive and the locally mirrored Collector image.
 . *Install the {sobservability} Agent.*

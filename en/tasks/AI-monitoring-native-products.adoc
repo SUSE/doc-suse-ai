@@ -351,6 +351,14 @@ To show them in {sobservability}, add an {otelemetry} SDK to the training, servi
 The base Collector configuration scrapes the {nvidia} DCGM exporter that the {nvoperator} deploys.
 Set `GPU_NAMESPACE` and `GPU_METRICS_PORT` if they differ from the defaults `gpu-operator` and `9400`.
 
+The *GPU utilization telemetry freshness* monitor accepts either `DCGM_FI_DEV_GPU_UTIL` or `DCGM_FI_DEV_GPU_UTIL_RATIO` for physical GPUs.
+The extension normalizes utilization percentages and ratios, and framebuffer memory reported in bytes or MiB.
+Samples must identify the cluster (`k8s_cluster_name`), the observed {kube} node (`k8s_node_name`) and the device (`UUID`).
+A utilization value of zero counts as a fresh sample.
+The monitor reports a warning on the node when a previously observed GPU has been silent for more than five minutes.
+After 15 minutes without a sample, that GPU drops out of the evaluation.
+A fresh sample restores its contribution to the node check.
+
 To collect XID error counts, add the following line to the metrics CSV file of the DCGM exporter:
 
 [source,text]

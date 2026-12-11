@@ -19,7 +19,7 @@ Both are required to show available models in {sobservability}.
 == Adding the exporter sidecar
 
 Use the exporter image from GitHub Container Registry.
-The example pins the image by digest to the https://github.com/SUSE/suse-ai-observability-extension/releases/tag/{ai-extension-tag}[{ai-ollama-exporter-version} release].
+The example pins the image by digest to the https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v{ai-ollama-exporter-version}[{ai-ollama-exporter-version} release].
 
 . *Create the patch file.*
 Create a file named `ollama-exporter-patch.yaml` with the following content.

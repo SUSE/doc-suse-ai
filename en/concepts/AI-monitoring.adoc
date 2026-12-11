@@ -16,7 +16,16 @@ Before you start, refer to xref:ai-monitoring-integrations[] for the software, v
 These features require telemetry from the corresponding applications or exporters.
 
 [#ai-monitoring-new-features]
-== What is new in version 3.0.0?
+== What is new in version 3.1.0?
+
+When you open traces from a model component, the extension filters them by model, service and namespace.
+It also filters by endpoint address or port when the telemetry reports those fields.
+
+Five monitors detect interruptions in telemetry for GenAI client requests, HTTP probes, product scrapes, product runtime metrics and GPU utilization.
+For GPU requirements and health states, refer to xref:ai-monitoring-native-gpu[].
+
+[#ai-monitoring-native-features]
+== Which features did version 3.0.0 introduce?
 
 Native service integration::
 The extension uses StackPack schema 2.0 to add AI metrics and relationships to existing {otelemetry} services and service instances.
@@ -42,7 +51,7 @@ GPU workload context::
 Physical GPU devices link to their {kube} nodes and the workload pods allocated to them.
 
 Health monitors::
-The 33 monitors cover application operations, model availability and latency, agent dependencies and product health.
+The monitors cover application operations, model availability and latency, agent dependencies and product health.
 They include troubleshooting guidance.
 
 For migration requirements and changes to existing customizations, refer to xref:ai-monitoring-integration-upgrade[].

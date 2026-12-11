@@ -1,4 +1,9 @@
 <revhistory xml:id="rh-deployment">
+  <revision><date>2026-12-10</date>
+    <revdescription>
+      <para>Updated the SUSE AI Observability Extension installation to chart 3.1.0 and its published setup image.</para>
+    </revdescription>
+  </revision>
   <revision><date>2026-11-16</date>
     <revdescription>
       <para>

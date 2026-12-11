@@ -1,4 +1,9 @@
 <revhistory xml:id="rh-ai-monitoring">
+  <revision><date>2026-12-10</date>
+    <revdescription>
+      <para>Updated the chart and Ollama exporter references for version 3.1.0. Documented model trace filtering and GPU telemetry freshness.</para>
+    </revdescription>
+  </revision>
   <revision><date>2026-11-16</date>
     <revdescription>
       <para>

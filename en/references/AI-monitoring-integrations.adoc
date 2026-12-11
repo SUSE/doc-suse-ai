@@ -14,8 +14,15 @@ Products that expose metrics natively need only Collector configuration.
 Refer to xref:ai-monitoring-native-collector[], xref:ai-monitoring-native-owui[], xref:ai-monitoring-ollama-runtime[] and xref:ai-monitoring-native-products[].
 
 Install the {suseai} StackPack {ai-stackpack-version} in {sobservability} before you configure the native integration.
-Use the {sobservability} Extension chart {ai-stackpack-version} from https://apps.rancher.io/applications/suse-ai-observability-extension[{sappco}].
-The chart installs the native StackPack through its setup Job.
+The published setup Job installs the native StackPack.
+To download the chart from {sappco}, authenticate with the registry and run the following command.
+
+[source,bash,subs="+attributes"]
+----
+{prompt_user}helm pull oci://dp.apps.rancher.io/charts/suse-ai-observability-extension --version {ai-stackpack-version}
+----
+
+The https://apps.rancher.io/artifacts/81fba6e5a12472382efa83d0b4ed895211c53b03c5a6087af3498dda0a056ecc[{sappco} artifact record] lists the setup images for AMD64 and ARM64.
 
 For an existing 2.x deployment, follow xref:ai-monitoring-integration-upgrade[] before changing the installed components.
 
@@ -154,7 +161,7 @@ Validate the Function again before you upgrade {owui} to a version not listed he
 |{suse}
 
 |Extension setup image
-|`dp.apps.rancher.io/containers/suse-ai-observability-extension-setup:3.0.0-9.1`
+|`dp.apps.rancher.io/containers/suse-ai-observability-extension-setup:3.1.0-11.1`
 |{suse}
 
 |{suseai} {otelemetry} Collector

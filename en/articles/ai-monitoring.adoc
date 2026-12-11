@@ -3,15 +3,15 @@ include::../common/generic-attributes.adoc[]
 :docinfo:
 :doctype: book
 :experimental:
-:revdate: 2026-11-16
+:revdate: 2026-12-10
 // Artifacts of the native AI integration.
-:ai-stackpack-version: 3.0.0
+:ai-stackpack-version: 3.1.0
 :ai-collector-image: registry.suse.com/ai/containers/suse/suse-ai-opentelemetry-collector
 :ai-collector-version: 0.165.0
 :ai-ollama-exporter-image: ghcr.io/suse/suse-ai-ollama-exporter
-:ai-ollama-exporter-version: 3.0.0
-:ai-ollama-exporter-digest: sha256:b8e778a6dc797edf33e6b58640c84cb94f2e5d688d81a84a45e2e5aced841c08
-:ai-extension-tag: v3.0.0
+:ai-ollama-exporter-version: 3.1.0
+:ai-ollama-exporter-digest: sha256:d93d3c9f741cd9318334f5651b8169d558221c75d5ead50ee0fa0881d365b00f
+:ai-extension-tag: v3.1.0-appco.1
 
 ifdef::env-github[]
 :imagesdir: ../images/
