@@ -25,11 +25,14 @@ Copy any required resource limits, scheduling settings, secret references and ce
 
 . *Add product credentials to the Collector secret.*
 If you enable the {opensearch} profile, add its password to the `open-telemetry-collector` secret that already holds the API key.
+The following Bash example reads the password at a hidden prompt and uses `jq` to pass the update to {kube} over standard input.
 +
 [source,bash,subs="+attributes"]
 ----
-{prompt_user}kubectl -n observability patch secret open-telemetry-collector \
-  --type merge -p '{"stringData":{"ELASTICSEARCH_PASSWORD":"<OPENSEARCH_PASSWORD>"}}'
+{prompt_user}IFS= read -rs -p 'OpenSearch password: ' opensearch_password && echo
+{prompt_user}printf '%s' "$opensearch_password" | jq -Rs '{stringData: {ELASTICSEARCH_PASSWORD: .}}' | \
+  kubectl -n observability patch secret open-telemetry-collector --type merge --patch-file /dev/stdin
+{prompt_user}unset opensearch_password
 ----
 . *Create the native values file.*
 Create a file named `otel-native-values.yaml` with the following content.
@@ -106,10 +109,10 @@ Use `otel-native-values.yaml` for both a new installation and an upgrade from Ex
 ----
 {prompt_user}helm upgrade --install opentelemetry-collector \
   oci://dp.apps.rancher.io/charts/opentelemetry-collector \
-  -f otel-native-values.yaml --namespace observability
+  --version {ai-collector-chart-version} -f otel-native-values.yaml --namespace observability
 ----
 +
-For an air-gapped deployment, replace the OCI chart reference with the downloaded `charts/opentelemetry-collector-<CHART_VERSION>.tgz` archive.
+For an air-gapped deployment, replace the OCI chart reference with the downloaded `charts/opentelemetry-collector-{ai-collector-chart-version}.tgz` archive.
 . *Verify the rollout.*
 +
 [source,bash,subs="+attributes"]
