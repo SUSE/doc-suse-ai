@@ -19,6 +19,12 @@ endif::[]
 :override-title!:
 
 
+[IMPORTANT]
+.G06 {nvidia} drivers for Volta GPUs
+====
+For Volta GPUs, such as the Tesla V100, use the G06 proprietary driver instead of the G07 driver.
+====
+
 [#ai-reqs-hw-gpu-operator]
 == Using the {nvoperator}
 
