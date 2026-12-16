@@ -99,6 +99,12 @@ ifeval::["{PROF_PRODUCT}" == "saifnv"]
 == How do I install {nvidia} blueprints?
 endif::[]
 
+[NOTE]
+.No blueprint installation via {helm}
+====
+Installing AI blueprints is only possible via FleetBundle and Fleet GitOps modes.
+====
+
 . From the main left panel, select menu:SUSE AI Factory[Blueprints].
 +
 ifeval::["{PROF_PRODUCT}" == "saif"]
