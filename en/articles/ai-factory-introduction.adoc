@@ -59,38 +59,6 @@ This helps organizations maintain an auditable AI stack and meet regulatory requ
 Reduced maintenance burden::
 Because {suse} handles the underlying component selection, integration testing, security patching and lifecycle management, platform teams can reduce their ongoing maintenance burden.
 
-[#aif-difference-from-suse-ai]
-== How is {productname} different from {suseai}?
-
-{suseai} is the complete, sovereign AI solution, while {productname} is the component that builds and manages AI applications and blueprints on the platform.
-The relationship can be summarized as: `Infrastructure Platform (like {rancherprime}) + Application Platform ({productname}) = {suseai}`.
-
-While they are part of the same ecosystem, they serve different functions:
-
-.{suseai} vs. {productname}
-[cols="1,2a,2a"]
-|===
-| |*{suseai}* |*{productname}*
-
-|*Core Focus*
-|Infrastructure and security
-|AI application deployment and lifecycle management
-
-|*Primary Goal*
-|Provides a secure, vendor-agnostic foundation to run and govern AI workloads.
-|Standardizes and automates the deployment of AI applications using preconfigured templates.
-
-|*Operational Role*
-|Acts as the stable and manageable environment (the "factory floor").
-|Provides the tools to build, deploy, and manage AI workloads (the "assembly line").
-
-ifeval::["{PROF_PRODUCT}" == "saifnv"]
-|*NVIDIA Support*
-|Does not directly enable or manage {nvidia} applications.
-|Enables you to deploy and manage {nvidia} applications and blueprints from the NGC.
-endif::[]
-|===
-
 ifeval::["{PROF_PRODUCT}" == "saifnv"]
 [#aif-difference-from-suse-ai-factory]
 == How is {productname} different from {saifactory}?
