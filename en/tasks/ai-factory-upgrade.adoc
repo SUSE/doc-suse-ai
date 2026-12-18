@@ -39,7 +39,6 @@ Omit `--version` to display the latest chart.
 ----
 {prompt_user}helm show values oci://{aif-operator-registry} \
   --version {aif-latest-version} \
-  --output yaml \
   > values.yaml
 ----
 
