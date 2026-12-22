@@ -296,6 +296,12 @@ include::../tasks/aif-app-removing.adoc[leveloffset=+2]
 It uses PagedAttention to manage attention keys and values efficiently, reducing memory waste and increasing serving capacity.
 This local deployment enables high-performance model execution with an OpenAI-compatible API interface.
 
+[WARNING]
+.Deprecated {helm} chart
+====
+The legacy `vllm` {helm} chart is deprecated in favor of `vllm-stack`. For instructions on deploying {vllm} using the new {helm} chart, see xref:vllm-stack-installing[].
+====
+
 [#{ai-app-string}-helm-values]
 :override-title: How do I get the values list for {ai-app-name} {helm} chart?
 include::../tasks/aif-app-values.adoc[leveloffset=+2]
@@ -305,6 +311,12 @@ include::../tasks/aif-app-installing.adoc[leveloffset=+2]
 [#{ai-app-string}-helm-overrides]
 :override-title: What custom values examples are available for {ai-app-name}?
 include::../references/vllm-helm-overrides.adoc[leveloffset=+2]
+[#vllm-stack-installing]
+:override-title: How do I install {vllm} using vllm-stack?
+include::../tasks/vllm-stack-installing.adoc[leveloffset=+2]
+[#vllm-stack-helm-overrides]
+:override-title: What custom values examples are available for vllm-stack?
+include::../references/vllm-stack-helm-overrides.adoc[leveloffset=+2]
 [#{ai-app-string}-upgrading]
 :override-title: How do I upgrade {ai-app-name}?
 include::../tasks/aif-app-upgrading.adoc[leveloffset=+2]
